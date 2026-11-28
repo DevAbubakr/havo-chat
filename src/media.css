@@ -58,3 +58,9 @@
 .md-screen img,.md-screen video {max-width:min(90vw,860px);max-height:70dvh;display:block;object-fit:contain;pointer-events:none}
 .md-start {position:absolute;display:flex;align-items:center;gap:8px;align-self:center;background:white;color:#16332f}
 @media print {body:has(.md-viewer[open]) {visibility:hidden!important}.md-viewer {display:none!important}}
+html[data-theme="dark"] .md-dialog:not(.md-viewer){--md-ink:#e4edf4;--md-muted:#a1b3bf;--md-border:#3b4d59;background:#1b2731;color:#e4edf4;box-shadow:0 26px 90px #0009}
+html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-footer{border-color:#3b4d59;background:#1b2731}
+html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-fileicon,html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-badge{background:#203a3a}
+html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-cropbutton,html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-choice button,html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-cropcontrols,html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-trim{background:#202d37;border-color:#3b4d59;color:#e4edf4}
+html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-caption input{border-color:#435560;background:#121c24;color:#e4edf4}
+html[data-theme="dark"] .md-dialog:not(.md-viewer) .md-secondary{background:#293944;color:#e4edf4}

@@ -142,18 +142,16 @@ async function conversation(db,a,b,admin=false) {
       JOIN messages m ON m.id=h.message_id LEFT JOIN attachments f ON f.id=h.attachment_id WHERE `+pair+' ORDER BY h.edited_at,h.rowid',a,b,a,b);
     for (const h of history) map.get(h.message_id)?.history.push({text:h.text,editedAt:h.edited_at,attachment:attachment(h,'/api/admin/files/'+h.attachment_id)});
   }
-  if (admin) return json({messages});
-  const prefs=await one(db,'SELECT wallpaper FROM contacts WHERE owner=? AND peer=?',a,b);
-  return json({messages,wallpaper:prefs?.wallpaper || ''});
+  return messages;
 }
-async function people(db,me,search) {
+async function people(db,me,search,admin) {
   const query = search.trim().replace(/^@/,'').toLowerCase();
   const users = await all(db,`SELECT u.id,u.name,u.avatar,u.username,c.alias,c.wallpaper
     FROM users u LEFT JOIN contacts c ON c.owner=? AND c.peer=u.id WHERE u.id<>? AND u.disabled=0 ORDER BY u.name`,me,me);
   const recent = await all(db,`WITH ranked AS (SELECT id,
     row_number() OVER(PARTITION BY CASE WHEN sender_id=? THEN recipient_id ELSE sender_id END ORDER BY created_at DESC,rowid DESC) AS n
-    FROM messages WHERE deleted_at IS NULL AND (sender_id=? OR recipient_id=?)) `+messageSelect+' JOIN ranked ON ranked.id=m.id AND ranked.n=1',me,me,me);
-  const latest=new Map(recent.map(m=>[m.sender_id===me?m.recipient_id:m.sender_id,message(m)]));
+    FROM messages WHERE (? OR deleted_at IS NULL) AND (sender_id=? OR recipient_id=?)) `+messageSelect+' JOIN ranked ON ranked.id=m.id AND ranked.n=1',me,Number(admin),me,me);
+  const latest=new Map(recent.map(m=>[m.sender_id===me?m.recipient_id:m.sender_id,message(m,admin)]));
   const found=users.filter(u=>[u.name,u.username,u.alias].some(v=>v?.toLowerCase().includes(query))).map(u=>({
     ...pub(u),alias:u.alias || '',wallpaper:u.wallpaper || '',lastAt:latest.get(u.id)?.createdAt || null,lastMessage:latest.get(u.id) || null
   })).sort((a,b)=>(b.lastMessage?.createdAt || '').localeCompare(a.lastMessage?.createdAt || ''));
@@ -335,7 +333,7 @@ async function admin(request,env,user,path) {
     if (!file) missing();
     return binary(request,env,file);
   }
-  if (path[0]==='chats' && path.length===3 && request.method==='GET') return conversation(db,path[1],path[2],true);
+  if (path[0]==='chats' && path.length===3 && request.method==='GET') return json({messages:await conversation(db,path[1],path[2],true)});
   if (path[0]==='chats' && path.length===1 && request.method==='GET') {
     const rows=await all(db,`SELECT x.*, a.name AS aname,b.name AS bname,a.avatar AS aavatar,b.avatar AS bavatar FROM
       (SELECT min(sender_id,recipient_id) a,max(sender_id,recipient_id) b,max(created_at) lastAt FROM messages GROUP BY min(sender_id,recipient_id),max(sender_id,recipient_id)) x
@@ -366,13 +364,15 @@ export async function handleApi(request,env) {
       if (request.method==='GET') return json({user:pub(user,true)});
       if (request.method==='PATCH') return await profile(db,user,await form(request));
     }
-    if (resource==='people' && !id && request.method==='GET') return await people(db,user.id,url.searchParams.get('q') || '');
+    if (resource==='people' && !id && request.method==='GET') return await people(db,user.id,url.searchParams.get('q') || '',user.role==='admin');
     if (resource==='contacts' && id && !action && request.method==='PATCH') return await contact(db,user.id,id,await form(request));
     if (resource==='uploads' && !id && request.method==='POST') return await upload(request,env,user.id);
     if (resource==='chats' && id && !action) {
       if (request.method==='GET') {
         await peer(db,id,user.id);
-        return await conversation(db,user.id,id);
+        const messages=await conversation(db,user.id,id,user.role==='admin');
+        const prefs=await one(db,'SELECT wallpaper FROM contacts WHERE owner=? AND peer=?',user.id,id);
+        return json({messages,wallpaper:prefs?.wallpaper || ''});
       }
       if (request.method==='POST') return await send(db,user,id,await form(request));
     }

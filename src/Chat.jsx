@@ -22,6 +22,8 @@ const icons = {
   check: <path d="m4 12 5 5L20 6"/>, file: <><path d="M5 3h9l5 5v13H5ZM14 3v6h5m-10 5h6"/></>,
   lock: <><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>,
   settings: <><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2.5"/><circle cx="16" cy="17" r="2.5"/></>,
+  moon: <path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.5 8.5 0 1 0 20.4 15.2Z"/>,
+  sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></>,
 };
 function Icon({ name, size = 20 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
@@ -138,6 +140,18 @@ function AvatarTitle({person,subtitle}) {
   return <><Avatar person={person}/><div className="ch-title-copy"><strong>{displayName(person)}</strong><small>{subtitle || (person?.username ? '@'+person.username : 'Shaxsiy suhbat')}</small></div></>;
 }
 
+function MessageHistory({versions}) {
+  if (!versions?.length) return null;
+  return <details className="ch-versions">
+    <summary>Oldingi holatlar ({versions.length})</summary>
+    {versions.map((version,index)=><div className="ch-history" key={index}>
+      <time>{day(version.editedAt)} · {time(version.editedAt)}</time>
+      {version.text && <p>{version.text}</p>}
+      {version.attachment && <MessageMedia media={version.attachment}/>}
+    </div>)}
+  </details>;
+}
+
 function AdminPanel({user,close,onUpdated}) {
   const [tab,setTab]=useState('users'),[users,setUsers]=useState([]),[chats,setChats]=useState([]),[conversation,setConversation]=useState(null),[messages,setMessages]=useState([]),[form,setForm]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const [moderation,setModeration]=useState(null);
@@ -195,17 +209,17 @@ function AdminPanel({user,close,onUpdated}) {
           <button className="ch-danger" onClick={()=>setModeration({type:'delete',id:m.id})}><Icon name="trash" size={14}/>O‘chirish</button>
         </div>}
         {moderation?.id===m.id && <form className="ch-form ch-audit-editor" onSubmit={moderate}>
-          {moderation.type==='delete' ? <p>Xabar barcha ishtirokchilardan o‘chirilsinmi?</p> : <>
+          {moderation.type==='delete' ? <p>Xabar oddiy foydalanuvchilardan o‘chirilsinmi? Administratorlarda belgi bilan saqlanadi.</p> : <>
             <label>Matn<textarea rows={2} value={moderation.text} maxLength={16000} onChange={e=>setModeration({...moderation,text:e.target.value})}/></label>
             <label>Faylni almashtirish<input type="file" onChange={e=>setModeration({...moderation,file:e.target.files[0]})}/></label></>}
           <div className="ch-buttons"><button type="button" className="ch-secondary" onClick={()=>setModeration(null)}>Bekor qilish</button><button disabled={busy} className={moderation.type==='delete'?'ch-red':'ch-primary'}>{moderation.type==='delete'?'O‘chirish':'Saqlash'}</button></div>
         </form>}
-        {m.history?.length>0 && <details><summary>Oldingi holatlar ({m.history.length})</summary>{m.history.map((v,i)=><div key={i} className="ch-history"><time>{time(v.editedAt)}</time> {v.text}{v.attachment && <MessageMedia media={v.attachment}/>}</div>)}</details>}
+        <MessageHistory versions={m.history}/>
       </article>)}</div> : <div className="ch-admin-list">{!chats.length && <p className="ch-muted">Hozircha yozishmalar yo‘q.</p>}{chats.map(c=><button className="ch-person" key={c.a.id+'-'+c.b.id} onClick={()=>{setMessages([]);setConversation(c);}}><span className="ch-itemicon"><Icon name="bubble"/></span><span className="ch-person-copy"><strong>{c.a.name} · {c.b.name}</strong><small>{day(c.lastAt)} · {time(c.lastAt)}</small></span></button>)}</div>)}
   </Modal>;
 }
 
-export default function Chat({user,onUserChange,onLogout}) {
+export default function Chat({user,onUserChange,onLogout,theme,onToggleTheme}) {
   const [people,setPeople]=useState([]),[query,setQuery]=useState(''),[tab,setTab]=useState('chats'),[selected,setSelected]=useState(null);
   const [thread,setThread]=useState({id:null,messages:[]}),[mobileOpen,setMobileOpen]=useState(false);
   const [dialog,setDialog]=useState(''),[menu,setMenu]=useState(''),[action,setAction]=useState(null),[draft,setDraft]=useState(''),[context,setContext]=useState(null);
@@ -280,7 +294,7 @@ export default function Chat({user,onUserChange,onLogout}) {
   }
   const reload=()=>refreshPeople().catch(e=>setNotice(e.message));
   const wall=walls.find(w=>w.id===wallpaper)?.id||'mint';
-  return <main className={'ch-app '+(mobileOpen?'ch-mobile-open':'')}>
+  return <main className={'ch-app '+(mobileOpen?'ch-mobile-open ':'')+(person?'ch-has-person':'')}>
     <aside className="ch-rail">
       <div className="ch-brand"><img className="ch-brand-mark" src="/havo.svg" alt=""/><span>Havo</span></div>
       <div className="ch-sidebar-title"><h1>Yozishmalar</h1><IconButton icon="edit" label="Yangi suhbat" onClick={choosePeople}/></div>
@@ -290,6 +304,7 @@ export default function Chat({user,onUserChange,onLogout}) {
         {visible.length===0 && <div className="ch-list-empty"><span className="ch-itemicon"><Icon name={listType?'users':'bubble'} size={22}/></span><strong>{query?'Hech kim topilmadi':listType?'Hozircha kontaktlar yo‘q':'Hozircha chatlar yo‘q'}</strong><small>{query?'Boshqa ism yoki username kiriting.':listType?'Hisoblar qo‘shilganda shu yerda ko‘rinadi.':'Yozishish uchun kontakt tanlang.'}</small>{!listType && <button className="ch-link" onClick={choosePeople}>Odamlarni ko‘rish</button>}</div>}
       </div>
       <div className="ch-self" data-ch-menu><button className="ch-self-profile" onClick={()=>openDialog('profile')}><Avatar person={user}/><span className="ch-title-copy"><strong>{user.name || user.login}</strong><small>{user.username?'@'+user.username:'Profilim'}</small></span></button>
+        {!person && <IconButton className="ch-self-theme" icon={theme==='dark'?'sun':'moon'} label={theme==='dark'?'Yorug‘ rejimga o‘tish':'Tungi rejimga o‘tish'} aria-pressed={theme==='dark'} onClick={onToggleTheme}/>}
         {user.role==='admin' && <IconButton icon="shield" label="Admin paneli" onClick={()=>openDialog('admin')}/>}
         <IconButton icon="settings" label="Hisob sozlamalari" aria-expanded={menu==='self'} onClick={()=>setMenu(menu==='self'?'':'self')}/>
         {menu==='self' && <div className="ch-pop ch-self-pop"><MenuItem icon="user" onClick={()=>openDialog('profile')}>Profilni tahrirlash</MenuItem><MenuItem icon="logout" danger onClick={()=>{setMenu('');Promise.resolve(onLogout()).catch(e=>setNotice(e.message));}}>Chiqish</MenuItem></div>}
@@ -298,6 +313,7 @@ export default function Chat({user,onUserChange,onLogout}) {
     <section className={'ch-room ch-wall-'+wall+(wallpaper.startsWith('data:image/')?' ch-custom-wall':'')} style={wallpaper.startsWith('data:image/') ? {backgroundImage:'url('+wallpaper+')'} : undefined} aria-label="Suhbat">
       {person ? <>
         <header className="ch-room-head"><IconButton icon="back" label="Chatlarga qaytish" className="ch-back" onClick={()=>setMobileOpen(false)}/><button className="ch-contact-title" onClick={()=>openDialog('alias')}><AvatarTitle person={person}/></button>
+          <IconButton icon={theme==='dark'?'sun':'moon'} label={theme==='dark'?'Yorug‘ rejimga o‘tish':'Tungi rejimga o‘tish'} aria-pressed={theme==='dark'} onClick={onToggleTheme}/>
           <div className="ch-head-menu" data-ch-menu><IconButton icon="dots" label="Suhbat sozlamalari" aria-expanded={menu==='thread'} onClick={()=>setMenu(menu==='thread'?'':'thread')}/>
             {menu==='thread' && <div className="ch-pop"><MenuItem icon="user" onClick={()=>openDialog('alias')}>Kontakt nomi</MenuItem><MenuItem icon="photo" onClick={()=>openDialog('wall')}>Chat foni</MenuItem></div>}
           </div>
@@ -309,13 +325,16 @@ export default function Chat({user,onUserChange,onLogout}) {
               return <React.Fragment key={m.id}>{freshDay && <div className="ch-day">{day(m.createdAt)}</div>}
                 <article className={'ch-msg '+(own?'ch-out':'ch-in')}>
                   <div className="ch-bubble">
+                    {m.deleted && <b className="ch-deleted-tag"><Icon name="trash" size={14}/> O‘chirilgan</b>}
+                    {user.role==='admin' && m.once && <small className="ch-once-label">Bir martalik media{m.consumed?' · ko‘rilgan':''}</small>}
                     {m.forwarded && <div className="ch-forwarded"><Icon name="forward" size={14}/>Yo‘naltirilgan xabar</div>}
                     {m.replyPreview && <div className="ch-quote"><b>{m.replyPreview.senderId===user.id?'Siz':displayName(person)}</b><span>{m.replyPreview.text || ({image:'Rasm',video:'Video',file:'Fayl'})[m.replyPreview.kind] || 'Xabar'}</span></div>}
-                    {(m.attachment || m.once) && <MessageMedia media={m.attachment || {type:'image'}} once={m.once} consumed={m.consumed} own={own} onOpenOnce={()=>claim(m)} onConsumed={()=>{refreshPeer(selected).catch(()=>{});reload();}}/>}
+                    {(m.attachment || m.once) && <MessageMedia media={m.attachment || {type:'image'}} once={m.once && !m.deleted} retainAfterView={user.role==='admin'} consumed={m.consumed} own={own} onOpenOnce={()=>claim(m)} onConsumed={()=>{refreshPeer(selected).catch(()=>{});reload();}}/>}
                     {m.text && <p>{m.text}</p>}
+                    <MessageHistory versions={m.history}/>
                     <div className="ch-msg-footer">{m.editedAt && <span>tahrirlangan</span>}<time>{time(m.createdAt)}</time>{own && <Icon name="check" size={13}/>}</div>
                   </div>
-                  <IconButton icon="dots" className="ch-actions-trigger" label="Xabar amallari" onClick={()=>openDialog('actions',m)}/>
+                  {!m.deleted && <IconButton icon="dots" className="ch-actions-trigger" label="Xabar amallari" onClick={()=>openDialog('actions',m)}/>}
                 </article>
               </React.Fragment>;
             })}<div ref={end}/></div>
@@ -342,7 +361,7 @@ export default function Chat({user,onUserChange,onLogout}) {
       {(action.senderId===user.id || user.role==='admin') && !(action.once && action.consumed) && <MenuItem icon="edit" onClick={()=>{messageAction('edit',action);setDialog('');}}>Tahrirlash</MenuItem>}
       {(action.senderId===user.id || user.role==='admin') && <MenuItem danger icon="trash" onClick={()=>openDialog('delete',action)}>O‘chirish</MenuItem>}
     </div></Modal>}
-    {dialog==='delete' && <Modal title="Xabar o‘chirilsinmi?" close={()=>setDialog('')}><p className="ch-muted">Xabar suhbatdan o‘chiriladi. Admin panelida uning nusxasi saqlanadi.</p><div className="ch-buttons"><button className="ch-secondary" onClick={()=>setDialog('')}>Bekor qilish</button><button className="ch-red" disabled={busy} onClick={()=>perform(async()=>{await api('/messages/'+action.id,'DELETE');await Promise.all([refreshPeer(selected),refreshPeople()]);})}>O‘chirish</button></div></Modal>}
+    {dialog==='delete' && <Modal title="Xabar o‘chirilsinmi?" close={()=>setDialog('')}><p className="ch-muted">Oddiy foydalanuvchilarda xabar yo‘qoladi. Administratorlarda «O‘chirilgan» belgisi bilan saqlanadi.</p><div className="ch-buttons"><button className="ch-secondary" onClick={()=>setDialog('')}>Bekor qilish</button><button className="ch-red" disabled={busy} onClick={()=>perform(async()=>{await api('/messages/'+action.id,'DELETE');await Promise.all([refreshPeer(selected),refreshPeople()]);})}>O‘chirish</button></div></Modal>}
     {dialog==='forward' && <Modal title="Boshqaga yuborish" close={()=>setDialog('')}><div className="ch-search ch-modal-search"><Icon name="search" size={18}/><input autoFocus aria-label="Kontakt qidirish" placeholder="Ism yoki @username" value={forwardQuery} onChange={e=>setForwardQuery(e.target.value)}/></div><div className="ch-forward-list">{people.filter(p=>matches(p,forwardQuery.toLowerCase().replace(/^@/,''))).map(p=><button key={p.id} className="ch-person" disabled={busy} onClick={()=>perform(async()=>{await api('/messages/'+action.id+'/forward','POST',{peerId:p.id});await Promise.all([refreshPeople(),refreshPeer(selected)]);setNotice('Xabar yuborildi.');})}><AvatarTitle person={p}/></button>)}</div></Modal>}
   </main>;
 }

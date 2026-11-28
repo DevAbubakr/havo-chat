@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { execFileSync } from 'node:child_process';
-import { watch } from 'node:fs';
+import { readFileSync, watch } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { openLocal } from '../server/local-storage.js';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
@@ -34,11 +34,30 @@ const server = createServer(async(req,res)=>{
     res.end();
   }
 });
-server.listen(port,host,()=>console.log('Havo: http://'+host+':'+port));
-if(process.argv.includes('--dev')) {
+const addressHost = host === '0.0.0.0' ? '127.0.0.1' : host === '::' ? '[::1]' : host.includes(':') ? '['+host+']' : host;
+const address = 'http://'+addressHost+':'+port;
+
+server.once('error', async error=>{
+  if(error.code==='EADDRINUSE'){
+    try {
+      const icon = await fetch(address+'/havo.svg',{redirect:'error',signal:AbortSignal.timeout(1500)});
+      if(icon.ok && (await icon.text())===readFileSync('public/havo.svg','utf8')){
+        console.log('Havo allaqachon ishlayapti. Brauzerda oching: '+address+'/');
+        return;
+      }
+    } catch { /* An occupied port may belong to a non-HTTP service. */ }
+    console.error(port+'-port band. Boshqa portni tanlang, masalan: PORT='+(port===4174?4175:4174)+' npm start');
+  } else {
+    console.error('Havo serverini ishga tushirib bo‘lmadi: '+error.message);
+  }
+  process.exitCode=1;
+});
+server.listen(port,host,()=>{
+  console.log('Havo: http://'+addressHost+':'+server.address().port+'/');
+  if(!process.argv.includes('--dev'))return;
   let timer;
   for(const dir of ['src','server','public'])watch(dir,()=>{
     clearTimeout(timer);
     timer=setTimeout(()=>rebuild().catch(e=>console.error(e.message)),150);
   });
-}
+});

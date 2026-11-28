@@ -104,3 +104,44 @@ test('Optional email accounts become usable only after a single verification',as
   assert.equal((await call('verify',{token})).status,410);
   assert.equal((await call('login',credentials)).status,200);
 });
+
+test('Admin chat retains viewed media, deleted messages and original attachments in place',async()=>{
+  const {ok,call}=await fixture();
+  const ids=[];
+  for(const type of ['image/png','video/mp4']){
+    const upload=async byte=>(await ok('sender','POST','uploads',new Uint8Array([byte]),{'Content-Type':type,'X-Filename':'media'})).attachment.id;
+    const original=await upload(1);
+    const replacement=await upload(2);
+    const {message}=await ok('sender','POST','chats/owner',{attachmentId:original,once:true,text:'Old'});
+    const path='messages/'+message.id;
+    ids.push(message.id);
+    await ok('sender','PATCH',path,{attachmentId:replacement,text:'New'});
+    assert.equal((await call('owner','POST',path+'/open')).status,200);
+    const before=(await ok('owner','GET','chats/sender')).messages.at(-1);
+    assert.equal(before.consumed,true);
+    assert.equal((await call('owner','GET',before.attachment.url.slice(5))).status,200);
+    const ordinary=(await ok('sender','GET','chats/owner')).messages.at(-1);
+    assert.equal(ordinary.attachment.url,null);
+    assert.equal(ordinary.history,undefined);
+    await ok(type==='image/png'?'owner':'sender','DELETE',path);
+    const after=(await ok('owner','GET','chats/sender')).messages.at(-1);
+    assert.equal(after.deleted,true);
+    assert.equal(after.text,'New');
+    assert.equal(after.history[0].text,'Old');
+    for(const [file,byte] of [[after.attachment,2],[after.history[0].attachment,1]]){
+      const url=file.url.slice(5);
+      assert.deepEqual(new Uint8Array(await (await call('owner','GET',url)).arrayBuffer()),new Uint8Array([byte]));
+      assert.equal((await call('sender','GET',url)).status,403);
+    }
+  }
+  const {message}=await ok('owner','POST','chats/sender',{text:'Admin xabari'});
+  ids.push(message.id);
+  await ok('owner','DELETE','messages/'+message.id);
+  const ownerChat=await ok('owner','GET','chats/sender');
+  assert.deepEqual(ownerChat.messages.map(m=>m.id),ids);
+  assert.ok(ownerChat.messages.every(m=>m.deleted));
+  assert.deepEqual((await ok('sender','GET','chats/owner')).messages,[]);
+  const latest=async(actor,peer)=>(await ok(actor,'GET','people')).users.find(p=>p.id===peer).lastMessage;
+  assert.equal((await latest('owner','sender')).id,message.id);
+  assert.equal(await latest('sender','owner'),null);
+});

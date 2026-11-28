@@ -160,6 +160,54 @@
  .ch-msg-footer{font-size:12px}
  .ch-modal>section{padding:16px}
 }
+.ch-has-person .ch-self-theme{display:none}
+html[data-theme="dark"] .ch-app{--blue:#55b9ed;--ink:#e4edf4;--muted:#9aabba;--border:#344552;--soft:#202d38;background:#111a22;color:var(--ink)}
+html[data-theme="dark"] .ch-rail{background:#17222c;border-color:#344552}
+html[data-theme="dark"] .ch-brand{color:#eff6fa}
+html[data-theme="dark"] .ch-icon{color:#a7bac8!important}
+html[data-theme="dark"] .ch-icon:hover{background:#273944;color:#85d2ff!important}
+html[data-theme="dark"] .ch-sidebar-title .ch-icon{color:#75c9f5!important;background:#203849}
+html[data-theme="dark"] .ch-search{background:#202d38;color:#a2b4c1}
+html[data-theme="dark"] .ch-search:focus-within{background:#17222c;border-color:#4583a4}
+html[data-theme="dark"] .ch-search input{color:var(--ink)}
+html[data-theme="dark"] .ch-search input::placeholder,html[data-theme="dark"] .ch-app textarea::placeholder{color:#8699a8}
+html[data-theme="dark"] .ch-tabs{background:#202d38}
+html[data-theme="dark"] .ch-tabs button{color:#a2b4c1}
+html[data-theme="dark"] .ch-tabs button.active{background:#2c3b47;color:#8bd3ff;box-shadow:0 1px 4px #0005}
+html[data-theme="dark"] .ch-person:hover,html[data-theme="dark"] .ch-self-profile:hover,html[data-theme="dark"] .ch-contact-title:hover{background:#24333e}
+html[data-theme="dark"] .ch-person.ch-selected{background:#1d3b4c}
+html[data-theme="dark"] .ch-list-empty .ch-itemicon,html[data-theme="dark"] .ch-empty-icon{background:#203849;color:#75c9f5}
+html[data-theme="dark"] .ch-self{border-color:#344552}
+html[data-theme="dark"] .ch-pop{border-color:#3b4d5a;background:#1d2a34;box-shadow:0 8px 30px #0008}
+html[data-theme="dark"] .ch-menuitem:hover{background:#293a46}
+html[data-theme="dark"] .ch-room{--wall-color:#182a2d;--wall-glow:#253b3c;background-image:radial-gradient(ellipse at 13% 7%,#ffffff08,transparent 48%),radial-gradient(ellipse at 84% 95%,#213738,transparent 65%)}
+html[data-theme="dark"] .ch-wall-mint{--wall-color:#1b302e;--wall-glow:#29413e}
+html[data-theme="dark"] .ch-wall-sky{--wall-color:#1c2d39;--wall-glow:#2a3b49}
+html[data-theme="dark"] .ch-wall-sand{--wall-color:#332f28;--wall-glow:#494135}
+html[data-theme="dark"] .ch-wall-lilac{--wall-color:#2b2937;--wall-glow:#403b50}
+html[data-theme="dark"] .ch-room-head{background:#17222c;border-color:#344552}
+html[data-theme="dark"] .ch-day{background:#273840dd;color:#d5e2e8}
+html[data-theme="dark"] .ch-bubble{background:#25333d;color:#e5edf4;box-shadow:0 1px 3px #0004}
+html[data-theme="dark"] .ch-out .ch-bubble{background:#17415a}
+html[data-theme="dark"] .ch-msg-footer{color:#9fb4c1}
+html[data-theme="dark"] .ch-out .ch-msg-footer svg{color:#70caff}
+html[data-theme="dark"] .ch-actions-trigger{background:#17222ccc}
+html[data-theme="dark"] .ch-quote,html[data-theme="dark"] .ch-history{background:#55b9ed18}
+html[data-theme="dark"] .ch-quote b,html[data-theme="dark"] .ch-forwarded{color:#91d5f6}
+html[data-theme="dark"] .ch-composer{background:#17222c;border-color:#40535f;box-shadow:0 3px 14px #0003}
+html[data-theme="dark"] .ch-thread-empty{background:#18262ddd;border-color:#40535f;color:#e4edf4}
+html[data-theme="dark"] .ch-thread-empty p,html[data-theme="dark"] .ch-welcome p{color:#aabac5}
+html[data-theme="dark"] .ch-welcome{background:#18262ddd;border-color:#40535f;color:#e4edf4;box-shadow:0 10px 45px #0003}
+html[data-theme="dark"] .ch-secondary{background:#293944;color:#e4edf4}
+html[data-theme="dark"] .ch-modal{border-color:#3b4d5a;background:#1b2731;color:#e4edf4}
+html[data-theme="dark"] .ch-form :is(input:not([type=file]):not([type=checkbox]),select),html[data-theme="dark"] .ch-audit-editor textarea{border-color:#435560;background:#121c24;color:#e4edf4}
+html[data-theme="dark"] .ch-form input:disabled{background:#293640!important;color:#9aabba!important}
+html[data-theme="dark"] .ch-audit article{background:#202d37}
+html[data-theme="dark"] .ch-audit .ch-deleted{background:#382b2c}
+html[data-theme="dark"] .ch-error{background:#422b2d;color:#ffb5b7}
+html[data-theme="dark"] .ch-swatch{color:#e4edf4}
+html[data-theme="dark"] .ch-upload-wall{border-color:#435560}
+@media(max-width:650px){html[data-theme="dark"] .portal-actions{gap:4px}.h-theme{padding:8px}.h-theme span{display:none}}
 .ch-brand-mark{width:37px;height:37px}
 .ch-custom-wall{background-position:center;background-size:cover}
 .ch-custom-wall::before{display:none}
@@ -171,3 +219,9 @@
 .ch-audit-editor{width:100%;padding:6px 0}
 .ch-audit-editor textarea{resize:vertical;width:100%;border:1px solid #cfdae2;border-radius:8px;padding:8px}
 .ch-audit-editor input[type=file]{font-size:13px}
+
+.ch-bubble .ch-deleted-tag{display:flex;align-items:center;gap:4px;margin-bottom:4px}
+.ch-once-label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.ch-versions{margin:7px 0;font-size:14px}.ch-versions summary{cursor:pointer;color:var(--blue)}
+.ch-versions .ch-history{margin-top:6px}.ch-history time{display:block}
+html[data-theme="dark"] .ch-deleted-tag{color:#ffa4a4!important}

@@ -16,11 +16,13 @@ const paths = {
   plane: <><path d="m2.6 10.3 17.8-7.1a.5.5 0 0 1 .7.6l-4.7 17-5.1-5.6-3.5 2 .7-5.2-5.9-1.7Z"/><path d="m8.5 12 8-5.1-5.2 8.3"/></>,
   info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></>,
   shield: <><path d="m12 2 8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5l8-3Z"/><path d="m8.5 11.8 2.3 2.3 4.8-5"/></>,
+  moon: <path d="M20.4 15.2A8.5 8.5 0 0 1 8.8 3.6 8.5 8.5 0 1 0 20.4 15.2Z"/>,
+  sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></>,
   x:<path d="m5 5 14 14m0-14L5 19"/>
 };
 function Icon({name,size=20}) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg> }
 
-function Login({onLogin}) {
+function Login({onLogin,theme,onToggleTheme}) {
   const [visible,show]=useState(false), [busy,setBusy]=useState(false), [error,setError]=useState('');
   const [info,setInfo]=useState(''); const dialog=useRef(null);
   useEffect(()=>{if(info) dialog.current.showModal()},[info]);
@@ -34,7 +36,7 @@ function Login({onLogin}) {
     } catch(err){setError(err instanceof TypeError?'Serverga ulanib bo‘lmadi. Aloqani tekshiring.':err.message)}finally{setBusy(false)}
   }
   return <main className="landing">
-    <header className="portal-head"><div className="h-brand"><Mark/><b>Havo</b><span>Messenger</span></div><button className="h-help" onClick={()=>setInfo('help')}><Icon name="help" size={17}/>Yordam</button></header>
+    <header className="portal-head"><div className="h-brand"><Mark/><b>Havo</b><span>Messenger</span></div><div className="portal-actions"><button className="h-theme" type="button" aria-label={theme==='dark'?'Yorug‘ rejimga o‘tish':'Tungi rejimga o‘tish'} aria-pressed={theme==='dark'} onClick={onToggleTheme}><Icon name={theme==='dark'?'sun':'moon'} size={17}/><span>{theme==='dark'?'Yorug‘ rejim':'Tungi rejim'}</span></button><button className="h-help" onClick={()=>setInfo('help')}><Icon name="help" size={17}/>Yordam</button></div></header>
     <section className="entry-card">
       <div className="flight-poster">
         <div className="poster-badge"><span/>Shaxsiy makon</div>
@@ -64,9 +66,16 @@ function Login({onLogin}) {
 
 function App(){
   const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
+  const [theme,setTheme]=useState(()=>{try{return localStorage.getItem('havo-theme')==='dark'?'dark':'light';}catch{return 'light';}});
+  useEffect(()=>{
+    document.documentElement.dataset.theme=theme;
+    document.documentElement.style.colorScheme=theme;
+    try{localStorage.setItem('havo-theme',theme);}catch{}
+  },[theme]);
   useEffect(()=>{fetch('/api/me').then(async r=>{if(r.ok)setUser((await r.json()).user)}).catch(()=>{}).finally(()=>setLoading(false))},[]);
   async function logout(){const r=await fetch('/api/logout',{method:'POST'});if(r.ok||r.status===401)setUser(null);else throw Error('Hisobdan chiqib bo‘lmadi.')}
   if(loading)return <div className="h-loading"><Mark/></div>;
-  return user?<Chat user={user} onUserChange={setUser} onLogout={logout}/>:<Login onLogin={setUser}/>;
+  const toggleTheme=()=>setTheme(value=>value==='dark'?'light':'dark');
+  return user?<Chat user={user} onUserChange={setUser} onLogout={logout} theme={theme} onToggleTheme={toggleTheme}/>:<Login onLogin={setUser} theme={theme} onToggleTheme={toggleTheme}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

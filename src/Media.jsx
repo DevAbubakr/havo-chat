@@ -241,7 +241,7 @@ function AttachmentForm({ file, onCancel, onSend }) {
       </section>}
       <label className="md-caption">Izoh<input maxLength={4000} placeholder="Izoh qo‘shish…" value={caption} onChange={e => setCaption(e.target.value)}/></label>
       {kind !== 'file' && <label className="md-oncelabel"><Glyph name="once"/><span><strong>Bir marta ko‘rish</strong><small>{kind === 'image' ? 'Ochilgach, rasm 10 soniya ko‘rinadi.' : 'Video bir marta ijro etiladi.'}</small></span><input type="checkbox" checked={once} onChange={e => setOnce(e.target.checked)}/></label>}
-      {once && <p className="md-privacy">Tizim skrinshoti va ekran yozuvini brauzer to‘liq to‘sa olmaydi. Admin arxivida media saqlanadi.</p>}
+      {once && <p className="md-privacy">Tizim skrinshoti va ekran yozuvini brauzer to‘liq to‘sa olmaydi. Administrator ko‘rilgan yoki o‘chirilgan mediani keyin ham ochishi mumkin.</p>}
       </fieldset>
       {error && <p className="md-error" role="alert">{error}</p>}
     </div>
@@ -295,7 +295,7 @@ function OnceViewer({ src, kind, onFinish }) {
   </MediaDialog>;
 }
 
-export function MessageMedia({ media, once = false, consumed = false, own = false, onOpenOnce, onConsumed }) {
+export function MessageMedia({ media, once = false, retainAfterView = false, consumed = false, own = false, onOpenOnce, onConsumed }) {
   const kind = kindOf(media?.type);
   const [src, setSrc] = useState('');
   const [busy, setBusy] = useState(false);
@@ -353,7 +353,8 @@ export function MessageMedia({ media, once = false, consumed = false, own = fals
       document.removeEventListener('visibilitychange', visibility);
     }
   };
-  if (once) {
+  const showRetainedMedia = retainAfterView && (own || consumed || spent) && !src && !busy;
+  if (once && !showRetainedMedia) {
     const gone = spent || consumed;
     const title = kind === 'video' ? 'Video' : 'Rasm';
     return <div className="md-once">

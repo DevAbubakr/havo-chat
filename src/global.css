@@ -2,6 +2,9 @@
 *{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #439edc;outline-offset:3px}
 .landing{min-height:100svh;background:#f4f7fa;display:flex;flex-direction:column;padding:0 clamp(24px,5vw,90px);color:#172c40}
 .portal-head,.portal-foot,.entry-card{width:min(100%,1240px);margin-inline:auto}
+.portal-actions{display:flex;align-items:center;gap:9px}
+.h-theme{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border:1px solid #d8e2e9;border-radius:9px;background:#f9fbfc;color:#536777;font-size:14px;font-weight:550}
+.h-theme:hover{color:#0077b9;background:white}
 .portal-head{height:clamp(76px,10vh,112px);display:flex;align-items:center;justify-content:space-between;flex:none}
 .h-brand{display:flex;align-items:center;gap:11px}.h-mark{width:37px;height:37px}.h-brand b{font-size:28px;letter-spacing:-1.5px;font-weight:750}.h-brand span{border-left:1px solid #cbd4db;padding-left:13px;margin-left:3px;font-size:14px;color:#657785}
 .h-help,.portal-foot button,.entry-dialog header button{display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#536777;background:transparent;border:0;border-radius:9px}
@@ -27,3 +30,23 @@
 .entry-dialog{border:1px solid #d2dfe9;border-radius:18px;padding:25px;width:min(90vw,430px);color:#233a4c;box-shadow:0 25px 80px #0a263833}.entry-dialog::backdrop{background:#15304770}.entry-dialog header{display:flex;align-items:center;justify-content:space-between}.entry-dialog h2{font-size:21px;letter-spacing:-.03em;margin:0}.entry-dialog header button{padding:7px}.entry-dialog p{line-height:1.65;margin:13px 0 0}.h-loading{height:100svh;display:grid;place-items:center;background:#f4f7fa}
 @media(max-width:850px){.landing{padding:0 22px}.login-side{padding:34px 30px}.entry-card{grid-template-columns:.9fr 1fr}.poster-caption h2{font-size:34px}}
 @media(max-width:650px){.landing{padding:0 15px}.portal-head{height:65px}.h-mark{width:31px;height:31px}.h-brand b{font-size:24px}.h-brand span{font-size:13px}.entry-card{grid-template-columns:1fr;min-height:auto;height:auto;border-radius:20px}.flight-poster{height:clamp(130px,23vh,178px);background-position:center 32%;background-size:100% auto}.flight-poster:before{background:linear-gradient(90deg,#07418bbd,transparent 65%)}.poster-badge{display:none}.poster-caption{inset:auto auto 18px 21px}.poster-caption h2{font-size:25px}.poster-caption p{display:none}.login-symbol{display:none}.login-side{padding:26px 24px}.login-inner{max-width:440px}.login-inner h1{margin:0 0 7px;font-size:34px}.login-intro{font-size:15px}.login-inner form{margin-top:21px}.login-input{height:47px}.access-note{margin-top:19px;padding-top:17px}.portal-foot{height:50px}.enter-btn{margin-top:18px}}
+
+html[data-theme="dark"] body{background:#111922;color:#e5edf4}
+html[data-theme="dark"] .landing{background:#111922;color:#e5edf4}
+html[data-theme="dark"] .h-brand span{border-color:#354554;color:#9eafbd}
+html[data-theme="dark"] .h-theme,html[data-theme="dark"] .h-help{border-color:#3a4b59;background:#1b2732;color:#c4d0d9}
+html[data-theme="dark"] .h-theme:hover,html[data-theme="dark"] .h-help:hover,html[data-theme="dark"] .portal-foot button:hover{background:#263744;color:#8ed5ff}
+html[data-theme="dark"] .entry-card{border-color:#354451;background:#1a2631;box-shadow:0 14px 45px -28px #0009}
+html[data-theme="dark"] .login-symbol{background:#183448;border-color:#28506a;color:#70caff}
+html[data-theme="dark"] .login-intro{color:#a9bac7}
+html[data-theme="dark"] .login-input{border-color:#435460;background:#121c25;color:#9fb0bd}
+html[data-theme="dark"] .login-input input{color:#e5edf4}
+html[data-theme="dark"] .login-input input::placeholder{color:#7d8d99}
+html[data-theme="dark"] .access-note{border-color:#354451}
+html[data-theme="dark"] .access-note strong{color:#cfdae2}
+html[data-theme="dark"] .access-note p,html[data-theme="dark"] .note-icon{color:#9eafbd}
+html[data-theme="dark"] .portal-foot{color:#8c9eab}
+html[data-theme="dark"] .portal-foot button{color:#a9bac7}
+html[data-theme="dark"] .entry-dialog{border-color:#3a4b59;background:#1b2732;color:#e5edf4}
+html[data-theme="dark"] .entry-dialog header button{color:#c4d0d9}
+html[data-theme="dark"] .h-loading{background:#111922}
