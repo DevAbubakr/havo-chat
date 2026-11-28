@@ -228,3 +228,8 @@ html[data-theme="dark"] .ch-deleted-tag{color:#ffa4a4!important}
 
 .ch-receipt{display:inline-flex;vertical-align:middle;align-items:center;color:var(--blue);flex-shrink:0}
 @media(max-width:700px){.ch-has-person .ch-self-theme{display:inline-flex}}
+
+.ch-account-list{max-height:50dvh;overflow-y:auto}
+.ch-account-list .ch-person:disabled{opacity:1}
+.ch-active-account{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-size:13px}
+.ch-account-actions{display:flex;flex-wrap:wrap;gap:8px;padding-top:14px}

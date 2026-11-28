@@ -170,3 +170,48 @@ test('Read receipts are recorded only for messages seen by their recipient',asyn
   assert.equal(receipts.get(offscreen),null);
   assert.equal(receipts.get(reverse.id),null);
 });
+
+test('A browser can switch authenticated profiles and sign out of just one account',async()=>{
+  const {env}=await fixture();
+  const jar=new Map();
+  async function request(method,path,data,extraHeaders={}) {
+    const url=new URL('https://chat.example/api/'+path);
+    const cookies=[...jar].filter(([,c])=>url.pathname.startsWith(c.path)).map(([key,c])=>key+'='+c.value);
+    const res=await handleApi(new Request(url,{method,headers:{cookie:cookies.join('; '),'Content-Type':'application/json',...extraHeaders},
+      body:data===undefined?undefined:JSON.stringify(data)}),env);
+    for(const field of res.headers.getSetCookie()){
+      const [pair]=field.split(';'),[key,value]=pair.split('=');
+      assert.match(field,/HttpOnly/);assert.match(field,/Secure/);
+      if(value)jar.set(key,{value,path:/; Path=([^;]+)/.exec(field)[1]});else jar.delete(key);
+    }
+    return res;
+  }
+  const credentials=login=>({login,password:'Test-account9!'});
+  await request('POST','login',credentials('owner'));
+  jar.delete('havo_profile_owner'); // An existing login issued before profile switching.
+  assert.equal((await request('POST','accounts/add',{login:'reader',password:'wrong'})).status,401);
+  assert.equal((await (await request('GET','me')).json()).user.id,'owner');
+  assert.equal((await request('POST','accounts/add',credentials('reader'))).status,200);
+  assert.equal((await request('GET','admin/users')).status,403);
+  assert.equal((await request('POST','chats/sender',{text:'unsent'},{'X-Havo-Account':'owner'})).status,409);
+  let list=await (await request('GET','accounts')).json();
+  assert.deepEqual(list.accounts.map(a=>a.id).sort(),['owner','reader']);
+  assert.equal(list.user.id,'reader');
+  assert.equal((await request('POST','accounts/switch',{accountId:'other'})).status,403);
+  assert.equal((await request('POST','accounts/switch',{accountId:'owner'})).status,200);
+  assert.equal((await request('GET','admin/users')).status,200);
+  const signedOut=await (await request('POST','accounts/logout')).json();
+  assert.equal(signedOut.user.id,'reader');
+  assert.equal((await request('POST','accounts/switch',{accountId:'owner'})).status,403);
+  assert.equal((await (await request('POST','accounts/logout')).json()).user,null);
+  assert.deepEqual((await (await request('GET','accounts')).json()).accounts,[]);
+});
+
+test('Revoking a saved account prevents switching back to it',async()=>{
+  const {env,call,ok}=await fixture();
+  const res=await call(null,'POST','login',{login:'reader',password:'Test-account9!'});
+  const standby=res.headers.getSetCookie().find(line=>line.startsWith('havo_profile_')).split(';')[0];
+  await ok('owner','PATCH','admin/users/reader',{disabled:true});
+  const request=new Request('https://chat.example/api/accounts/switch',{method:'POST',headers:{cookie:standby,'Content-Type':'application/json'},body:JSON.stringify({accountId:'reader'})});
+  assert.equal((await handleApi(request,env)).status,403);
+});

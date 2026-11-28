@@ -25,7 +25,10 @@ const server = createServer(async(req,res)=>{
     if(!['GET','HEAD'].includes(req.method)){opts.body=Readable.toWeb(req);opts.duplex='half';}
     const request = new Request(new URL(req.url,origin),opts);
     const result = await app.fetch(request,env);
-    res.writeHead(result.status,Object.fromEntries(result.headers));
+    const responseHeaders=Object.fromEntries(result.headers);
+    const cookies=result.headers.getSetCookie();
+    if (cookies.length) responseHeaders['set-cookie']=cookies;
+    res.writeHead(result.status,responseHeaders);
     if(result.body)await pipeline(Readable.fromWeb(result.body),res);else res.end();
   } catch(error) {
     if (error.code==='ERR_STREAM_PREMATURE_CLOSE' || error.code==='ECONNRESET') return;

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Chat from './Chat.jsx';
+import {accountChanged,accountFetch,bindAccount} from './account-session.js';
 import './global.css';
 
 function Mark({small = false}) {
@@ -79,10 +80,29 @@ function App(){
     document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111922':'#168bd1';
     try{localStorage.setItem('havo-theme',theme);}catch{}
   },[theme]);
-  useEffect(()=>{fetch('/api/me').then(async r=>{if(r.ok)setUser((await r.json()).user)}).catch(()=>{}).finally(()=>setLoading(false))},[]);
-  async function logout(){const r=await fetch('/api/logout',{method:'POST'});if(r.ok||r.status===401)setUser(null);else throw Error('Hisobdan chiqib bo‘lmadi.')}
+  useEffect(()=>{
+    const sync=event=>{if(event.key==='havo-account-change')location.reload();};
+    window.addEventListener('storage',sync);
+    async function restore() {
+      const response=await fetch('/api/accounts',{cache:'no-store'});
+      if(!response.ok)return;
+      const {user:active,accounts}=await response.json();
+      if(active){bindAccount(active.id);setUser(active);}
+      else if(accounts.length){
+        const selected=await fetch('/api/accounts/switch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({accountId:accounts[0].id})});
+        if(selected.ok)accountChanged();
+      }
+    }
+    restore().catch(()=>{}).finally(()=>setLoading(false));
+    return ()=>window.removeEventListener('storage',sync);
+  },[]);
+  async function logout(){
+    const response=await accountFetch('/api/accounts/logout',{method:'POST'});
+    if(response.ok || response.status===401)accountChanged();
+    else throw Error('Hisobdan chiqib bo‘lmadi. Sahifani yangilang.');
+  }
   if(loading)return <div className="h-loading"><Mark/></div>;
   const toggleTheme=()=>setTheme(value=>value==='dark'?'light':'dark');
-  return user?<Chat user={user} onUserChange={setUser} onLogout={logout} theme={theme} onToggleTheme={toggleTheme}/>:<Login onLogin={setUser} theme={theme} onToggleTheme={toggleTheme}/>;
+  return user?<Chat user={user} onUserChange={next=>next?setUser(next):location.reload()} onLogout={logout} theme={theme} onToggleTheme={toggleTheme}/>:<Login onLogin={accountChanged} theme={theme} onToggleTheme={toggleTheme}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

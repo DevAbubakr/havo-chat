@@ -57,12 +57,62 @@ function pub(user, privateFields = false) {
 function passCheck(value) {
   if (!strongPassword(value)) fail(400,'Parol kamida 8 belgidan iborat bo‘lsin va katta harf, raqam hamda maxsus belgi qatnashsin.');
 }
-function cookie(request, token, seconds) {
+function cookie(request, token, seconds, accountId) {
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
-  return 'suhbat_sid=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + seconds + secure;
+  const name=accountId ? 'havo_profile_'+encodeURIComponent(accountId) : 'suhbat_sid';
+  const path=accountId ? '/api/accounts' : '/';
+  return name+'='+token+'; Path='+path+'; HttpOnly; SameSite=Strict; Max-Age='+seconds+secure;
 }
 function sessionToken(request) {
   return /(?:^|;\s*)suhbat_sid=([a-f0-9]{64})(?:;|$)/.exec(request.headers.get('Cookie') || '')?.[1];
+}
+// Saved cookies are scoped to the switcher. The normal chat API uses only the active cookie.
+async function browserSessions(request,db) {
+  const tokens=new Set();
+  const active=sessionToken(request);
+  if (active) tokens.add(active);
+  for (const item of (request.headers.get('Cookie') || '').split(';')) {
+    const match=/^havo_profile_[^=]+=([a-f0-9]{64})$/.exec(item.trim());
+    if (match) tokens.add(match[1]);
+  }
+  if (!tokens.size) return [];
+  const byHash=new Map(await Promise.all([...tokens].map(async token=>[await digest(token),token])));
+  const rows=await all(db,`SELECT u.id,u.login,u.username,u.name,u.avatar,u.role,u.disabled,s.expires,s.token_hash
+    FROM sessions s JOIN users u ON u.id=s.user_id
+    WHERE s.token_hash IN (SELECT value FROM json_each(?)) AND s.expires>? AND u.disabled=0
+    ORDER BY s.expires DESC`,JSON.stringify([...byHash.keys()]),Date.now());
+  return rows.map(row=>({...row,token:byHash.get(row.token_hash)}));
+}
+function remainingSeconds(session) {
+  return Math.max(0,Math.ceil((session.expires-Date.now())/1000));
+}
+function selectSession(request,session) {
+  const response=json({user:session ? pub(session,true) : null});
+  response.headers.append('Set-Cookie',cookie(request,session?.token || '',session ? remainingSeconds(session) : 0));
+  return response;
+}
+async function accounts(request,db,action,user) {
+  const sessions=await browserSessions(request,db);
+  if (!action && request.method==='GET') {
+    const unique=new Map(sessions.map(session=>[session.id,pub(session,true)]));
+    return json({user:user ? pub(user,true) : null,accounts:[...unique.values()]});
+  }
+  if (action==='switch' && request.method==='POST') {
+    const {accountId}=await form(request);
+    const chosen=sessions.find(session=>session.id===accountId);
+    if (!chosen) fail(403,'Bu profilga login va parol bilan qayta kiring.');
+    return selectSession(request,chosen);
+  }
+  if (!user) fail(401,'Hisobga qayta kiring.');
+  if (action==='add' && request.method==='POST') return login(request,db);
+  if (action==='logout' && request.method==='POST') {
+    const hashes=sessions.filter(session=>session.id===user.id).map(session=>session.token_hash);
+    await run(db,'DELETE FROM sessions WHERE token_hash IN (SELECT value FROM json_each(?))',JSON.stringify(hashes));
+    const response=selectSession(request,sessions.find(session=>session.id!==user.id));
+    response.headers.append('Set-Cookie',cookie(request,'',0,user.id));
+    return response;
+  }
+  missing();
 }
 export async function createSession(request, db, user) {
   const token = randomSecret();
@@ -72,7 +122,16 @@ export async function createSession(request, db, user) {
     sql(db,'INSERT INTO sessions(token_hash,user_id,expires) SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND disabled=0',await digest(token),Date.now()+seconds*1000,user.id,user.password_hash)
   ]);
   if (!created[1].meta.changes) fail(401,'Hisob ma’lumotlari o‘zgargan. Qayta kiring.');
-  return json({user:pub(user,true)},200,{'Set-Cookie':cookie(request,token,seconds)});
+  const response=json({user:pub(user,true)},200,{'Set-Cookie':cookie(request,token,seconds)});
+  response.headers.append('Set-Cookie',cookie(request,token,seconds,user.id));
+  // Keep an existing pre-switcher login when its owner first adds another account.
+  const previous=sessionToken(request);
+  if (previous) {
+    const session=await one(db,'SELECT user_id,expires FROM sessions WHERE token_hash=? AND expires>?',await digest(previous),Date.now());
+    if (session && session.user_id!==user.id)
+      response.headers.append('Set-Cookie',cookie(request,previous,remainingSeconds(session),session.user_id));
+  }
+  return response;
 }
 export async function rateLimit(db, key, max) {
   const current = Date.now();
@@ -356,6 +415,9 @@ export async function handleApi(request,env) {
     const token=sessionToken(request);
     const tokenHash=token && await digest(token);
     const user=tokenHash && await one(db,'SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>? AND u.disabled=0',tokenHash,Date.now());
+    const expected=request.headers.get('X-Havo-Account');
+    if (expected && expected!==user?.id) return json({error:'Faol profil o‘zgardi.'},409,{'X-Havo-Account-Changed':'1'});
+    if (resource==='accounts' && parts.length<=2) return await accounts(request,db,id,user);
     if (!user) fail(401,'Kirish uchun login va parolni kiriting.');
     if (resource==='logout' && !id && request.method==='POST') {
       await run(db,'DELETE FROM sessions WHERE token_hash=?',tokenHash);

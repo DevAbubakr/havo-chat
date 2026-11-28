@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AttachmentEditor, MessageMedia } from './Media';
+import {accountChanged,accountFetch} from './account-session.js';
 import './chat.css';
 
 const icons = {
@@ -62,14 +63,14 @@ function dateKey(value) {return new Date(value).toDateString();}
 const walls = [{id:'mint',name:'Yalpiz'}, {id:'sky',name:'Osmon'}, {id:'sand',name:'Qum'}, {id:'lilac',name:'Nastarin'}];
 
 async function api(path, method = 'GET', body) {
-  const res = await fetch('/api' + path, {method, credentials:'same-origin', cache:'no-store',
+  const res = await accountFetch('/api' + path, {method, credentials:'same-origin', cache:'no-store',
     ...(body === undefined ? {} : {headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
   const data = await res.json().catch(()=>({}));
   if (!res.ok) { const error = new Error(data.error || 'Amal bajarilmadi. Qayta urinib ko‘ring.'); error.status=res.status; throw error; }
   return data;
 }
 async function uploadAttachment(file) {
-  const res=await fetch('/api/uploads',{method:'POST',body:file,headers:{
+  const res=await accountFetch('/api/uploads',{method:'POST',body:file,headers:{
     'Content-Type':file.type || 'application/octet-stream','X-Filename':encodeURIComponent(file.name)
   }});
   const data=await res.json().catch(()=>({}));
@@ -157,6 +158,47 @@ function MessageHistory({versions}) {
       {version.attachment && <MessageMedia media={version.attachment}/>}
     </div>)}
   </details>;
+}
+
+function AccountSwitcher({user,close,edit}) {
+  const [accounts,setAccounts]=useState([user]);
+  const [adding,setAdding]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  useEffect(()=>{
+    let alive=true;
+    api('/accounts').then(data=>{if(alive)setAccounts(data.accounts);})
+      .catch(err=>{if(alive)setError(err.message);});
+    return ()=>{alive=false;};
+  },[]);
+  async function change(action,data) {
+    if (busy) return;
+    setBusy(true);setError('');
+    try {
+      await api('/accounts/'+action,'POST',data);
+      accountChanged();
+    } catch(err) {setError(err.message);setBusy(false);}
+  }
+  function add(event) {
+    event.preventDefault();
+    const fields=new FormData(event.currentTarget);
+    change('add',{login:fields.get('login').trim(),password:fields.get('password')});
+  }
+  return <Modal title={adding?'Profil qo‘shish':'Profillar'} close={()=>{if(!busy)close();}}>
+    {adding ? <form className="ch-form" onSubmit={add}>
+      <label>Login<input name="login" autoComplete="username" autoCapitalize="none" maxLength={64} required autoFocus/></label>
+      <label>Parol<input name="password" type="password" autoComplete="current-password" maxLength={256} required/></label>
+      <div className="ch-buttons"><button className="ch-secondary" type="button" disabled={busy} onClick={()=>{setAdding(false);setError('');}}>Orqaga</button>
+        <button className="ch-primary" disabled={busy}>{busy?'Kirilmoqda…':'Kirish'}</button></div>
+    </form> : <>
+      <div className="ch-account-list">{accounts.map(person=><button type="button" className="ch-person" key={person.id}
+        disabled={busy || person.id===user.id} onClick={()=>change('switch',{accountId:person.id})}>
+        <AvatarTitle person={person} subtitle={person.username?'@'+person.username:person.login}/>
+        {person.id===user.id && <span className="ch-active-account"><Icon name="check" size={15}/>Faol</span>}
+      </button>)}</div>
+      <div className="ch-account-actions"><button type="button" className="ch-primary" disabled={busy} onClick={()=>{setAdding(true);setError('');}}>Profil qo‘shish</button>
+        <button type="button" className="ch-secondary" disabled={busy} onClick={edit}>Profilni tahrirlash</button></div>
+    </>}
+    {error && <p role="alert" className="ch-error">{error}</p>}
+  </Modal>;
 }
 
 function AdminPanel({user,close,onUpdated}) {
@@ -325,7 +367,7 @@ export default function Chat({user,onUserChange,onLogout,theme,onToggleTheme}) {
   }
   async function perform(fn){if(busy)return;setBusy(true);try{await fn();setDialog('');}catch(e){setNotice(e.message);}finally{setBusy(false);}}
   async function claim(m) {
-    const res=await fetch('/api/messages/'+m.id+'/open',{method:'POST',cache:'no-store'});
+    const res=await accountFetch('/api/messages/'+m.id+'/open',{method:'POST',cache:'no-store'});
     if(!res.ok){const data=await res.json().catch(()=>({}));refreshPeer(selected).catch(()=>{});throw new Error(data.error || 'Media allaqachon ko‘rilgan.');}
     return res;
   }
@@ -340,11 +382,11 @@ export default function Chat({user,onUserChange,onLogout,theme,onToggleTheme}) {
       <div className="ch-list">{visible.map(p=><PersonRow key={p.id} userId={user.id} person={p} selected={p.id===selected} contacts={!!listType} onClick={()=>openPerson(p)}/>)}
         {visible.length===0 && <div className="ch-list-empty"><span className="ch-itemicon"><Icon name={listType?'users':'bubble'} size={22}/></span><strong>{query?'Hech kim topilmadi':listType?'Hozircha kontaktlar yo‘q':'Hozircha chatlar yo‘q'}</strong><small>{query?'Boshqa ism yoki username kiriting.':listType?'Hisoblar qo‘shilganda shu yerda ko‘rinadi.':'Yozishish uchun kontakt tanlang.'}</small>{!listType && <button className="ch-link" onClick={choosePeople}>Odamlarni ko‘rish</button>}</div>}
       </div>
-      <div className="ch-self" data-ch-menu><button className="ch-self-profile" onClick={()=>openDialog('profile')}><Avatar person={user}/><span className="ch-title-copy"><strong>{user.name || user.login}</strong><small>{user.username?'@'+user.username:'Profilim'}</small></span></button>
+      <div className="ch-self" data-ch-menu><button className="ch-self-profile" title="Profillarni almashtirish" aria-label={user.name+' · Profillarni almashtirish'} onClick={()=>openDialog('accounts')}><Avatar person={user}/><span className="ch-title-copy"><strong>{user.name || user.login}</strong><small>{user.username?'@'+user.username:'Profilim'}</small></span></button>
         <IconButton className="ch-self-theme" icon={theme==='dark'?'sun':'moon'} label={theme==='dark'?'Yorug‘ rejimga o‘tish':'Tungi rejimga o‘tish'} aria-pressed={theme==='dark'} onClick={onToggleTheme}/>
         {user.role==='admin' && <IconButton icon="shield" label="Admin paneli" onClick={()=>openDialog('admin')}/>}
         <IconButton icon="settings" label="Hisob sozlamalari" aria-expanded={menu==='self'} onClick={()=>setMenu(menu==='self'?'':'self')}/>
-        {menu==='self' && <div className="ch-pop ch-self-pop"><MenuItem icon="user" onClick={()=>openDialog('profile')}>Profilni tahrirlash</MenuItem><MenuItem icon="logout" danger onClick={()=>{setMenu('');Promise.resolve(onLogout()).catch(e=>setNotice(e.message));}}>Chiqish</MenuItem></div>}
+        {menu==='self' && <div className="ch-pop ch-self-pop"><MenuItem icon="users" onClick={()=>openDialog('accounts')}>Profillarni almashtirish</MenuItem><MenuItem icon="user" onClick={()=>openDialog('profile')}>Profilni tahrirlash</MenuItem><MenuItem icon="logout" danger onClick={()=>{setMenu('');Promise.resolve(onLogout()).catch(e=>setNotice(e.message));}}>Shu profildan chiqish</MenuItem></div>}
       </div>
     </aside>
     <section className={'ch-room ch-wall-'+wall+(wallpaper.startsWith('data:image/')?' ch-custom-wall':'')} style={wallpaper.startsWith('data:image/') ? {backgroundImage:'url('+wallpaper+')'} : undefined} aria-label="Suhbat">
@@ -388,6 +430,7 @@ export default function Chat({user,onUserChange,onLogout,theme,onToggleTheme}) {
     {fault && <div className="ch-connection" role="status">{fault}</div>}
     {notice && <div className="ch-toast" role="status">{notice}</div>}
     {file && <AttachmentEditor file={file} initialCaption={draft} editingOnce={context?.type==='edit' ? context.message.once : undefined} onCancel={()=>{if(!busy)setFile(null);}} onSend={saveMessage}/>}
+    {dialog==='accounts' && <AccountSwitcher user={user} close={()=>setDialog('')} edit={()=>setDialog('profile')}/>}
     {dialog==='profile' && <Profile user={user} onUserChange={onUserChange} close={()=>setDialog('')}/>}
     {dialog==='alias' && person && <Alias person={person} saved={reload} close={()=>setDialog('')}/>}
     {dialog==='admin' && user.role==='admin' && <AdminPanel user={user} close={()=>setDialog('')} onUpdated={reload}/>}
