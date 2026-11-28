@@ -1,3 +1,4 @@
+import {importLocal} from './import-local.js';
 import { handleApi } from './api.js';
 import { assets } from 'havo:assets';
 
@@ -12,6 +13,7 @@ async function provisionOwner(env) {
 export default {
   async fetch(request,env) {
     const {pathname} = new URL(request.url);
+    if (pathname==='/api/import-local' && env?.DB) return importLocal(request,env);
     if (pathname.startsWith('/api/')) {
       if (pathname==='/api/login' && request.method==='POST' && env.HAVO_OWNER_HASH) await provisionOwner(env);
       return handleApi(request,env);

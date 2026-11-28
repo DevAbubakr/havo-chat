@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { hashPassword, strongPassword } from '../server/auth.js';
+import {cloudConfig,cloudApi} from './cloud.mjs';
 import { openLocal } from '../server/local-storage.js';
 process.chdir(fileURLToPath(new URL('../',import.meta.url)));
 const hashOnly = process.argv.includes('--hosted');
@@ -22,6 +23,21 @@ try {
   const hash = await hashPassword(password);
   if(hashOnly) {
     console.log('Sites muhitida saqlang:\nHAVO_OWNER_LOGIN='+login+'\nHAVO_OWNER_HASH='+hash);
+  } else if(cloudConfig()) {
+    const cloud=cloudConfig();
+    const adminLogin=await rl.question('Bulut administratori logini: ');
+    process.stdout.write('Administrator paroli: ');masked=true;
+    const adminPassword=await rl.question('');masked=false;process.stdout.write('\n');
+    const post=(path,data,cookie='')=>cloudApi(new Request('http://localhost/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(data)}),cloud);
+    const session=await post('login',{login:adminLogin,password:adminPassword});
+    if(!session.ok)throw Error('Administrator hisobiga kirib bo‘lmadi.');
+    const cookie=session.headers.getSetCookie().find(item=>item.startsWith('suhbat_sid='))?.split(';')[0];
+    if(!cookie)throw Error('Administrator sessiyasi olinmadi.');
+    try {
+      const result=await post('admin/users',{name,login,password,role:process.argv.includes('--admin')?'admin':'user'},cookie);
+      if(!result.ok)throw Error((await result.json()).error || 'Hisob yaratilmadi.');
+      console.log('Hisob umumiy bazada yaratildi: '+login);
+    } finally {await post('logout',{},cookie);}
   } else {
     const env=openLocal();
     try {

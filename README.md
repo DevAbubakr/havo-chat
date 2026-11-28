@@ -24,6 +24,10 @@ Bir martalik rasm ochilgach 10 soniya ko‘rinadi. Bir martalik video bir marta 
 
 Admin arxivida o‘chirilgan xabarlar va fayllar belgi bilan asl joyida turadi. Tahrirlangan xabar va fayllarning avvalgi holatlari ham ko‘rinadi. Arxiv bir martalik media nusxalarini saqlaydi. Oddiy ishtirokchilarda qo‘lda o‘chirilgan xabar yo‘qoladi va unga tegishli fayl havolasi yopiladi. Qurilmaga avval yuklab olingan nusxalar foydalanuvchida qolishi mumkin.
 
+## Ushbu kompyuter va yopiq sayt
+
+Bu kompyuterda `.havo/cloud.json` sozlanganida, mahalliy dastur ham Havo saytining D1 bazasi va R2 fayl omboridan foydalanadi. Ikkala manzilda bir xil Havo login-paroli ishlaydi. Har bir manzilda alohida kirish talab qilinadi. Yozishmalar odatdagi uch soniyalik yangilanishda ko‘rinadi. Internet uzilsa, yuborish xato qaytaradi. Oldingi SQLite bazasi va media papkasi ko‘chirish vaqtidagi nusxa sifatida qoladi. Ulanish fayli xizmat kalitini saqlaydi va Git’dan chiqarilgan. Bulut rejimida terminaldan hisob yaratish uchun mavjud admin bilan kiriladi.
+
 ## Ma’lumotlar va joylashtirish
 
 Mahalliy server akkauntlar, sessiyalar va yozishmalarni `.havo/chat.sqlite` faylida, fayllarni `.havo/media/` ichida saqlaydi. Saqlash joyini `HAVO_DATA` orqali belgilash mumkin. Zaxira nusxasini server to‘xtatilgan holda butun `.havo/` jildidan oling. Server sukut bo‘yicha faqat shu kompyuterda ochiladi. O‘z domeningizda Node serverini HTTPS reverse proxy ortiga qo‘ying va `HAVO_ORIGIN` sifatida tashqi HTTPS manzilini belgilang. Xizmat porti `PORT` orqali tanlanadi.
