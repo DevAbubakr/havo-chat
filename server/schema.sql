@@ -41,3 +41,7 @@ CREATE TABLE IF NOT EXISTS pending_email (
   name TEXT NOT NULL, expires INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS pending_email_address ON pending_email(email);
+CREATE TABLE IF NOT EXISTS message_reads (
+  message_id TEXT PRIMARY KEY REFERENCES messages(id),
+  read_at TEXT NOT NULL
+);

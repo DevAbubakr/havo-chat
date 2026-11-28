@@ -8,6 +8,13 @@
       "when": 1795824000000,
       "tag": "0000_havo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795879500000,
+      "tag": "0001_message_reads",
+      "breakpoints": true
     }
   ]
 }

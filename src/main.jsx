@@ -66,10 +66,17 @@ function Login({onLogin,theme,onToggleTheme}) {
 
 function App(){
   const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
-  const [theme,setTheme]=useState(()=>{try{return localStorage.getItem('havo-theme')==='dark'?'dark':'light';}catch{return 'light';}});
+  const [theme,setTheme]=useState(()=>{
+    try {
+      const saved=localStorage.getItem('havo-theme');
+      if(saved==='dark' || saved==='light')return saved;
+    } catch {}
+    return window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  });
   useEffect(()=>{
     document.documentElement.dataset.theme=theme;
     document.documentElement.style.colorScheme=theme;
+    document.querySelector('meta[name="theme-color"]').content=theme==='dark'?'#111922':'#168bd1';
     try{localStorage.setItem('havo-theme',theme);}catch{}
   },[theme]);
   useEffect(()=>{fetch('/api/me').then(async r=>{if(r.ok)setUser((await r.json()).user)}).catch(()=>{}).finally(()=>setLoading(false))},[]);

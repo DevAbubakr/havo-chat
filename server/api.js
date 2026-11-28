@@ -103,9 +103,10 @@ function sameChat(row,a,b) {
   return row && ((row.sender_id===a && row.recipient_id===b) || (row.sender_id===b && row.recipient_id===a));
 }
 function ownChat(row,id) {return row && (row.sender_id===id || row.recipient_id===id);}
-const messageSelect = `SELECT m.*, f.name AS fname,f.type AS ftype,f.size AS fsize,
+const messageSelect = `SELECT m.*, seen.read_at, f.name AS fname,f.type AS ftype,f.size AS fsize,
   r.id AS rid,r.sender_id AS rsender,r.text AS rtext,r.deleted_at AS rdeleted,r.once_only AS ronce,rf.type AS rtype
   FROM messages m LEFT JOIN attachments f ON f.id=m.attachment_id
+  LEFT JOIN message_reads seen ON seen.message_id=m.id
   LEFT JOIN messages r ON r.id=m.reply_to LEFT JOIN attachments rf ON rf.id=r.attachment_id`;
 function attachment(row,url) {
   return row.attachment_id ? {id:row.attachment_id,name:row.fname,type:row.ftype,size:row.fsize,url} : null;
@@ -117,7 +118,7 @@ function message(row, admin = false) {
     id:row.rid,senderId:row.rsender,text:row.ronce ? 'Bir martalik media' : row.rtext,
     kind:row.rtype ? kind(row.rtype) : 'text'
   } : null;
-  return {id:row.id,senderId:row.sender_id,recipientId:row.recipient_id,text:row.text,createdAt:row.created_at,
+  return {id:row.id,senderId:row.sender_id,recipientId:row.recipient_id,text:row.text,createdAt:row.created_at,readAt:row.read_at || row.consumed_at || null,
     editedAt:row.edited_at,deletedAt:row.deleted_at,deleted:Boolean(row.deleted_at),once:Boolean(row.once_only),
     consumed:Boolean(row.consumed_at),forwarded:Boolean(row.forwarded),replyTo:reply?.id || null,replyPreview:reply,attachment:file};
 }
@@ -367,6 +368,16 @@ export async function handleApi(request,env) {
     if (resource==='people' && !id && request.method==='GET') return await people(db,user.id,url.searchParams.get('q') || '',user.role==='admin');
     if (resource==='contacts' && id && !action && request.method==='PATCH') return await contact(db,user.id,id,await form(request));
     if (resource==='uploads' && !id && request.method==='POST') return await upload(request,env,user.id);
+    if (resource==='chats' && id && action==='read' && parts.length===3 && request.method==='POST') {
+      const {messageIds}=await form(request);
+      if (!Array.isArray(messageIds) || messageIds.length>100 || !messageIds.every(value=>typeof value==='string' && value.length<=64)) {
+        fail(400,'Xabarlar ro‘yxatini tekshiring.');
+      }
+      await run(db,`INSERT OR IGNORE INTO message_reads(message_id,read_at)
+        SELECT id,? FROM messages WHERE recipient_id=? AND sender_id=? AND deleted_at IS NULL
+        AND id IN (SELECT value FROM json_each(?))`,now(),user.id,id,JSON.stringify(messageIds));
+      return json({ok:true});
+    }
     if (resource==='chats' && id && !action) {
       if (request.method==='GET') {
         await peer(db,id,user.id);

@@ -145,3 +145,28 @@ test('Admin chat retains viewed media, deleted messages and original attachments
   assert.equal((await latest('owner','sender')).id,message.id);
   assert.equal(await latest('sender','owner'),null);
 });
+
+test('Read receipts are recorded only for messages seen by their recipient',async()=>{
+  const {ok}=await fixture();
+  const send=async text=>(await ok('sender','POST','chats/reader',{text})).message.id;
+  const visible=await send('Visible');
+  const offscreen=await send('Offscreen');
+  const {message:reverse}=await ok('reader','POST','chats/sender',{text:'Reply'});
+  const get=async()=>(await ok('sender','GET','chats/reader')).messages;
+  const mark=(user,peer,ids)=>ok(user,'POST','chats/'+peer+'/read',{messageIds:ids});
+  await ok('reader','GET','people');
+  await ok('owner','GET','admin/chats/reader/sender');
+  await ok('reader','GET','chats/sender');
+  await mark('sender','reader',[visible]);
+  await mark('other','sender',[visible]);
+  await mark('owner','sender',[visible]);
+  assert.ok((await get()).every(m=>m.readAt===null));
+  await mark('reader','sender',[visible,reverse.id]);
+  const first=(await get()).find(m=>m.id===visible).readAt;
+  assert.ok(first);
+  await mark('reader','sender',[visible]);
+  const receipts=new Map((await get()).map(m=>[m.id,m.readAt]));
+  assert.equal(receipts.get(visible),first);
+  assert.equal(receipts.get(offscreen),null);
+  assert.equal(receipts.get(reverse.id),null);
+});

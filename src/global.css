@@ -50,3 +50,9 @@ html[data-theme="dark"] .portal-foot button{color:#a9bac7}
 html[data-theme="dark"] .entry-dialog{border-color:#3a4b59;background:#1b2732;color:#e5edf4}
 html[data-theme="dark"] .entry-dialog header button{color:#c4d0d9}
 html[data-theme="dark"] .h-loading{background:#111922}
+
+@media(max-width:650px){
+  .landing .h-theme span{display:inline}
+  .landing .h-theme{padding:8px 10px}
+}
+@media(max-width:410px){.h-brand span{display:none}}
